@@ -51,7 +51,7 @@ Maps: travel times come from the OpenStreetMap routing service (OSRM) — betwee
 
 ## Demo scenario
 
-**Portrait · Podil · Fri 20 Nov 2026 · 14:00 · 90 min · 1500 UAH/h** ("Try the demo search" on the landing page) shows:
+**Portrait · Podil · Fri 11 Dec 2026 · 14:00 · 90 min · 1500 UAH/h** ("Try the demo search" on the landing page) shows:
 
 - 2 photographers fit, Olena Kovalenko is the best match
 - close alternatives: Iryna Zinchenko (time: finishing a shoot in Darnytsia, the travel reason),

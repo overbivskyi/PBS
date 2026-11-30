@@ -22,7 +22,9 @@ const shuffle = (arr) => [...arr].sort(() => rand() - 0.5)
 
 // ---------- demo calendar ----------
 // 3 demo weeks, Monday 16 Nov to Sunday 6 Dec 2026.
-const DEMO_START = '2026-11-16'
+// Usability test round 2: testers searched past dates, so the demo weeks start after the test date.
+const DEMO_START = '2026-12-07'
+const SCENARIO_DATE = '2026-12-11' // a Friday in the first demo week
 const DEMO_DAYS = 21
 
 function addDays(date, n) {
@@ -152,13 +154,13 @@ function overlaps(list, date, start, end, gap) {
 // Scenario: photographer 3 finishes a shoot in Darnytsia at 13:30 on 20 Nov,
 // so 14:00 in Podil is blocked by travel, and 15:00 is the first free start.
 events.push({
-  id: 'b' + bookingNo++, kind: 'booking', photographerId: 'p03', date: '2026-11-20', start: 11 * 60 + 30, duration: 120,
+  id: 'b' + bookingNo++, kind: 'booking', photographerId: 'p03', date: SCENARIO_DATE, start: 11 * 60 + 30, duration: 120,
   area: 'darnytsia', address: '12 Kharkivske Hwy', clientName: 'Oksana', style: 'portrait', note: '',
   status: 'confirmed', source: 'generated',
 })
 // Scenario: photographer 1 has a morning shoot that day, so the day looks real.
 events.push({
-  id: 'b' + bookingNo++, kind: 'booking', photographerId: 'p01', date: '2026-11-20', start: 9 * 60, duration: 90,
+  id: 'b' + bookingNo++, kind: 'booking', photographerId: 'p01', date: SCENARIO_DATE, start: 9 * 60, duration: 90,
   area: 'podil', address: '4 Kontraktova Sq', clientName: 'Ivan', style: 'family', note: '',
   status: 'confirmed', source: 'generated',
 })
@@ -169,7 +171,7 @@ for (const p of photographers) {
   let guard = 0
   while (own.length < target && guard++ < 200) {
     const date = addDays(DEMO_START, int(0, DEMO_DAYS - 1))
-    if (date === '2026-11-20' && ['p01', 'p02', 'p03', 'p04', 'p05'].includes(p.id)) continue
+    if (date === SCENARIO_DATE && ['p01', 'p02', 'p03', 'p04', 'p05'].includes(p.id)) continue
     const duration = Math.max(p.rules.minShoot, Math.min(p.rules.maxShoot, pick([60, 90, 120, 120, 180])))
     const start = int(18, 38) * 30 // 09:00 to 19:00
     if (start + duration > 21 * 60) continue
@@ -194,33 +196,41 @@ for (const e of events) {
 }
 
 // ---------- reviews (linked to past demo bookings) ----------
+// Each text has its own rating, and a photographer never gets the same text twice
+// (usability test round 2: "same review, different dates and stars").
 const REVIEW_TEXT = [
-  'Very calm and kind, the photos came out natural.',
-  'Came on time, knew the best spots, photos in 4 days.',
-  'Our kids loved the session. Great colors.',
-  'Clear communication and beautiful light work.',
-  'Exactly the style we wanted. Will book again.',
-  'Fast, friendly and very professional.',
-  'Helped us relax, the photos feel alive.',
+  [5, 'Very calm and kind, the photos came out natural.'],
+  [5, 'Came on time, knew the best spots, photos in 4 days.'],
+  [5, 'Our kids loved the session. Great colors.'],
+  [5, 'Clear communication and beautiful light work.'],
+  [5, 'Exactly the style we wanted. Will book again.'],
+  [5, 'Fast, friendly and very professional.'],
+  [5, 'Helped us relax, the photos feel alive.'],
+  [5, 'Great ideas for poses, nobody felt awkward.'],
+  [4, 'Lovely photos, but we waited a week for the full gallery.'],
+  [4, 'Good shoot overall, a few photos were a bit too dark for us.'],
+  [4, 'Nice and friendly, the session ran 10 minutes late.'],
+  [4, 'Beautiful colors, we hoped for more photos in the gallery.'],
 ]
 const reviews = []
 for (const p of photographers) {
-  const n = int(3, 5)
-  for (let k = 0; k < n; k++) {
-    const date = addDays('2026-10-01', int(0, 40))
+  const texts = shuffle(REVIEW_TEXT).slice(0, int(3, 5))
+  const names = shuffle(CLIENTS)
+  const days = shuffle(Array.from({ length: 60 }, (_, i) => i)).slice(0, texts.length)
+  texts.forEach(([stars, text], k) => {
     const bookingId = 'past-' + bookingNo++
     reviews.push({
       id: 'r-' + bookingId,
       photographerId: p.id,
       bookingId,
-      clientName: pick(CLIENTS),
-      date,
-      stars: rand() < 0.75 ? 5 : 4,
-      text: pick(REVIEW_TEXT),
+      clientName: names[k],
+      date: addDays(DEMO_START, -70 + days[k]),
+      stars,
+      text,
     })
-  }
-  reviews.sort((a, b) => b.date.localeCompare(a.date))
+  })
 }
+reviews.sort((a, b) => b.date.localeCompare(a.date))
 
 // ---------- write ----------
 const write = (name, data) => writeFileSync(join(OUT, name), JSON.stringify(data, null, 2) + '\n')
@@ -233,6 +243,6 @@ write('meta.json', {
   city: 'Kyiv',
   demoStart: DEMO_START,
   demoDays: DEMO_DAYS,
-  scenario: { styles: ['portrait'], area: 'podil', date: '2026-11-20', time: '14:00', duration: 90, budget: 1500 },
+  scenario: { styles: ['portrait'], area: 'podil', date: SCENARIO_DATE, time: '14:00', duration: 90, budget: 1500 },
 })
 console.log(`photographers: ${photographers.length}, events: ${events.length}, reviews: ${reviews.length}`)

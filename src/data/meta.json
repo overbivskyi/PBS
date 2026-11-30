@@ -1,13 +1,13 @@
 {
   "city": "Kyiv",
-  "demoStart": "2026-11-16",
+  "demoStart": "2026-12-07",
   "demoDays": 21,
   "scenario": {
     "styles": [
       "portrait"
     ],
     "area": "podil",
-    "date": "2026-11-20",
+    "date": "2026-12-11",
     "time": "14:00",
     "duration": 90,
     "budget": 1500

@@ -2840,3 +2840,5 @@ button.fit-score { text-align: right; }
 @media (max-width: 640px) {
   .lang-switch button { padding: 5px 6px; font-size: 9px; }
 }
+
+.week-arrows button:disabled { opacity: 0.35; cursor: not-allowed; }

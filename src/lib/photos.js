@@ -28,9 +28,18 @@ function hashOf(text) {
   return h
 }
 
-export function avatarSrc(photographer, width = 400) {
+// Without an own photo a photographer gets initials on a colour from the design, not a stranger's face
+// (usability test round 2: the stock faces did not match the names).
+const TINTS = [['#4338ca', '#6d63e8'], ['#3730a3', '#4f46e5'], ['#5b4bd6', '#8b7ff0'], ['#2f3b9c', '#5560d6']]
+export function avatarSrc(photographer) {
   if (photographer.photo) return photographer.photo
-  return unsplash(IDS[hashOf(photographer.id) % IDS.length], width)
+  const initials = `${photographer.firstName?.[0] ?? ''}${photographer.lastName?.[0] ?? ''}`.toUpperCase()
+  const [a, b] = TINTS[hashOf(photographer.id) % TINTS.length]
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>` +
+    `<stop offset='0' stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient></defs>` +
+    `<rect width='100' height='100' fill='url(#g)'/><text x='50' y='50' dy='.35em' text-anchor='middle' fill='#fff' ` +
+    `font-family='Manrope, Inter, sans-serif' font-weight='700' font-size='36'>${initials.replace(/[<>&'"]/g, '')}</text></svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
 export function portfolioSrc(photographer, item, index, width = 800) {

@@ -107,15 +107,20 @@ const DATA_UK = {
   'Based in Kyiv for 6 years.': 'Працюю в Києві 6 років.',
   'I shoot in any weather.': 'Знімаю в будь-яку погоду.',
   'Photos ready in 5 days.': 'Фото готові за 5 днів.',
-  'I studied photography in Lviv.': 'Вчився фотографії у Львові.',
+  'I studied photography in Lviv.': 'Освіту з фотографії отримано у Львові.',
   // reviews
   'Very calm and kind, the photos came out natural.': 'Дуже спокійна й привітна зйомка, фото вийшли природними.',
-  'Came on time, knew the best spots, photos in 4 days.': 'Прийшли вчасно, знали найкращі локації, фото за 4 дні.',
+  'Came on time, knew the best spots, photos in 4 days.': 'Все вчасно, найкращі локації, фото за 4 дні.',
   'Our kids loved the session. Great colors.': 'Дітям дуже сподобалася зйомка. Чудові кольори.',
   'Clear communication and beautiful light work.': 'Зрозуміле спілкування і гарна робота зі світлом.',
   'Exactly the style we wanted. Will book again.': 'Саме той стиль, який ми хотіли. Забронюємо ще.',
   'Fast, friendly and very professional.': 'Швидко, привітно й дуже професійно.',
-  'Helped us relax, the photos feel alive.': 'Допомогли нам розслабитися, фото вийшли живими.',
+  'Helped us relax, the photos feel alive.': 'З фотографом було легко розслабитися, фото вийшли живими.',
+  'Great ideas for poses, nobody felt awkward.': 'Чудові ідеї для поз, ніхто не почувався скуто.',
+  'Lovely photos, but we waited a week for the full gallery.': 'Гарні фото, але повну галерею чекали тиждень.',
+  'Good shoot overall, a few photos were a bit too dark for us.': 'Загалом гарна зйомка, кілька фото як на нас темнуваті.',
+  'Nice and friendly, the session ran 10 minutes late.': 'Приємно й привітно, але зйомка почалася на 10 хвилин пізніше.',
+  'Beautiful colors, we hoped for more photos in the gallery.': 'Гарні кольори, хоча ми чекали більше фото в галереї.',
 }
 
 // Translates a demo data value (names, areas, sentences). Unknown text is returned as is.
@@ -474,6 +479,9 @@ const UK = {
   'Large portfolio view': 'Фото з портфоліо великим планом',
   Profile: 'Профіль',
 
+  'Choose today or a later date': 'Оберіть сьогоднішню або пізнішу дату',
+  'This date has passed. Choose today or a later date.': 'Ця дата вже минула. Оберіть сьогоднішню або пізнішу дату.',
+  'This time has already passed': 'Цей час уже минув',
   // server messages
   'The server is not available. Try again.': 'Сервер недоступний. Спробуйте ще раз.',
   'Log in to continue': 'Увійдіть, щоб продовжити',

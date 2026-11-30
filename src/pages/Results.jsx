@@ -5,7 +5,7 @@ import PhotographerCard from '../components/PhotographerCard.jsx'
 import { Icon, Loading, ErrorState, Empty } from '../components/ui.jsx'
 import { useAsync, useSearchState, isCompleteSearch, searchToQuery, toEngineSearch } from '../lib/hooks.js'
 import { search as runSearch, areaName, styleName } from '../lib/store.js'
-import { formatDate } from '../lib/time.js'
+import { formatDate, todayKyiv } from '../lib/time.js'
 import { t, plural } from '../lib/i18n.js'
 
 const SORTS = {
@@ -19,7 +19,8 @@ export default function Results() {
   const navigate = useNavigate()
   const dateRef = useRef(null)
   const [sort, setSort] = useState('fit')
-  const complete = isCompleteSearch(s)
+  const past = !!s.date && s.date < todayKyiv()
+  const complete = isCompleteSearch(s) && !past
   const key = searchToQuery(s)
   const res = useAsync(() => (complete ? runSearch(toEngineSearch(s)) : Promise.resolve(null)), [key])
 
@@ -40,7 +41,8 @@ export default function Results() {
       </section>
 
       <section className="container results-content">
-        {!complete && <Empty>{t('Fill in the search to see photographers who are free at your time.')}</Empty>}
+        {past && <Empty>{t('This date has passed. Choose today or a later date.')}</Empty>}
+        {!complete && !past && <Empty>{t('Fill in the search to see photographers who are free at your time.')}</Empty>}
         {complete && res.status === 'loading' && <Loading text={t('Finding photographers…')} />}
         {complete && res.status === 'error' && <ErrorState text={t('We could not load the results. Try again.')} onRetry={res.retry} />}
 

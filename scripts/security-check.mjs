@@ -14,14 +14,14 @@ const call = async (m, p, body, { tok, origin = O, type = 'application/json', ra
 const expect = (name, cond, info = '') => { cond ? pass++ : failN++; console.log(`${cond ? 'OK  ' : 'FAIL'} ${name} ${info}`) }
 const run = `${Date.now()}`.slice(-6)
 
-let r = await call('POST', '/api/photographers/p01/week', { from: '2026-11-20', duration: 60, area: 'podil', step: 0 })
+let r = await call('POST', '/api/photographers/p01/week', { from: '2026-12-11', duration: 60, area: 'podil', step: 0 })
 expect('step 0 refused (used to hang the server)', r.status === 400, r.status)
 r = await call('GET', '/api/health'); expect('server still alive', r.status === 200)
-r = await call('POST', '/api/search', { styles: ['portrait'], area: 'podil', date: '2026-11-20', start: 840, duration: 999999, budget: 1500 })
+r = await call('POST', '/api/search', { styles: ['portrait'], area: 'podil', date: '2026-12-11', start: 840, duration: 999999, budget: 1500 })
 expect('huge duration refused', r.status === 400)
-r = await call('POST', '/api/search', { styles: ['<script>'], area: 'podil', date: '2026-11-20', start: 840, duration: 90, budget: 1500 })
+r = await call('POST', '/api/search', { styles: ['<script>'], area: 'podil', date: '2026-12-11', start: 840, duration: 90, budget: 1500 })
 expect('unknown style refused', r.status === 400)
-r = await call('POST', '/api/search', { styles: ['portrait'], area: "podil' OR 1=1 --", date: '2026-11-20', start: 840, duration: 90, budget: 1500 })
+r = await call('POST', '/api/search', { styles: ['portrait'], area: "podil' OR 1=1 --", date: '2026-12-11', start: 840, duration: 90, budget: 1500 })
 expect('SQL-like area refused', r.status === 400)
 r = await call('POST', '/api/search', {}, { origin: 'https://evil.example' })
 expect('other website refused', r.status === 403 && !r.h.get('access-control-allow-origin'))
@@ -66,7 +66,7 @@ expect('unknown keys dropped', r.status === 200 && Object.keys(r.data.rules).sor
 r = await call('PUT', `/api/photographers/${pid}/rules`, { rules: { breakMin: 7, minShoot: 30, maxShoot: 120, maxPerDay: 480, maxTravelMin: 40 }, pricePerHour: 1000, styles: ['portrait'], homeArea: 'podil' }, { tok: ptok })
 expect('bad break refused', r.status === 400)
 
-r = await call('POST', '/api/bookings', { photographerId: 'p02', date: '2026-11-27', start: 600, duration: 60, area: 'center', address: 'Khreshchatyk 1', clientName: 'V', total: 1, deposit: 0 }, { tok: victimTok })
+r = await call('POST', '/api/bookings', { photographerId: 'p02', date: '2026-12-18', start: 600, duration: 60, area: 'center', address: 'Khreshchatyk 1', clientName: 'V', total: 1, deposit: 0 }, { tok: victimTok })
 expect('price set by the server', r.status === 200 && r.data.total === 1400, r.data?.total)
 const bid = r.data?.id
 r = await call('GET', `/api/bookings/${bid}`, null, { tok: ptok }); expect('other user cannot read booking', r.status === 404)

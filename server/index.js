@@ -9,7 +9,7 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypt
 import { openDb, loadJson, seedGenerated } from './db.js'
 import { rankSearch, daySlots, checkSlot } from '../src/lib/matching.js'
 import { setRequestLang, t } from '../src/lib/i18n.js'
-import { addDays, toMin } from '../src/lib/time.js'
+import { addDays, toMin, todayKyiv, nowMinutesKyiv } from '../src/lib/time.js'
 import { carTable, routeMinutes, geocode, rushFactor, backupMinutes } from './maps.js'
 import {
   HttpError, fail, clientIp, limit, isLimited, securityHeaders,
@@ -159,6 +159,12 @@ const eventsOf = (pid, day) => (day
   : db.prepare('SELECT data FROM events WHERE photographer_id = ?').all(pid)).map(parse)
 const allEvents = () => db.prepare('SELECT data FROM events').all().map(parse)
 
+// Searches and bookings only for today and later (Kyiv time).
+function notPast(day) {
+  if (day < todayKyiv()) fail(400, 'past_date', 'Choose today or a later date')
+  return day
+}
+
 // ---------- routes ----------
 
 const routes = []
@@ -306,7 +312,7 @@ route('POST', '/api/search', ({ body }) => {
   const search = {
     styles: styleList(body.styles, 'styles', { min: 1, max: 3 }),
     area: area(body.area),
-    date: date(body.date),
+    date: notPast(date(body.date)),
     start: minutesOfDay(body.start, 'start'),
     duration: duration(body.duration),
     budget: int(body.budget, 'budget', { min: 0, max: 1_000_000 }),
@@ -352,7 +358,7 @@ route('POST', '/api/bookings', async ({ req, body }) => {
   limit(`booking:${user.id}`, 20, 60 * 60_000)
   const p = getPhotographer(body.photographerId)
   const input = {
-    date: date(body.date),
+    date: notPast(date(body.date)),
     start: minutesOfDay(body.start, 'start'),
     duration: duration(body.duration),
     area: area(body.area),
@@ -364,6 +370,7 @@ route('POST', '/api/bookings', async ({ req, body }) => {
     clientPhone: body.clientPhone ? phone(body.clientPhone, 'clientPhone') : user.phone,
     clientEmail: body.clientEmail ? email(body.clientEmail) : user.email,
   }
+  if (input.date === todayKyiv() && input.start <= nowMinutesKyiv()) fail(400, 'past_time', 'This time has already passed')
   // exact address → coordinates (maps API); the area centre if it is not found
   const point = await geocode(input.address, geoCache, centre[input.area])
   if (point) Object.assign(input, point)

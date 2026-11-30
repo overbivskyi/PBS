@@ -4,7 +4,7 @@ import { Icon, Photo, Rating, StyleTags, Loading, ErrorState, Empty } from '../c
 import { useAsync, useSearchState, searchToQuery, isCompleteSearch } from '../lib/hooks.js'
 import { getPhotographer, getReviews, weekAvailability, nearestFree, areaName, styleName, catalog } from '../lib/store.js'
 import { portfolioSrc } from '../lib/photos.js'
-import { addDays, formatDate, toMin, uah } from '../lib/time.js'
+import { addDays, formatDate, toMin, uah, todayKyiv } from '../lib/time.js'
 import { t, plural } from '../lib/i18n.js'
 
 const GRID_PHOTOS = 8 // the design's mosaic holds 8 photos; the rest open in the large view
@@ -157,7 +157,10 @@ function Availability({ photographer, search, fromSearch }) {
   const navigate = useNavigate()
   const duration = fromSearch ? Number(search.duration) : Math.max(photographer.rules.minShoot, 60)
   const area = fromSearch ? search.area : photographer.homeArea
-  const [from, setFrom] = useState(fromSearch ? search.date : catalog.meta.scenario.date)
+  // the calendar never starts in the past (usability test round 2)
+  const today = todayKyiv()
+  const firstDay = (d) => (d < today ? today : d)
+  const [from, setFrom] = useState(firstDay(fromSearch ? search.date : catalog.meta.scenario.date))
   const [picked, setPicked] = useState(null) // { date, time }
   const [why, setWhy] = useState(null)
 
@@ -200,7 +203,7 @@ function Availability({ photographer, search, fromSearch }) {
           <h2>{t('Choose a free time')}</h2>
         </div>
         <div className="week-arrows">
-          <button aria-label={t('Previous 7 days')} onClick={() => setFrom(addDays(from, -7))}><Icon name="arrow" /></button>
+          <button aria-label={t('Previous 7 days')} disabled={from <= today} onClick={() => setFrom(firstDay(addDays(from, -7)))}><Icon name="arrow" /></button>
           <button aria-label={t('Next 7 days')} onClick={() => setFrom(addDays(from, 7))}><Icon name="arrow" /></button>
         </div>
       </div>

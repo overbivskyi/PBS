@@ -59,3 +59,12 @@ export function uah(n) {
 
 export const TIME_OPTIONS = Array.from({ length: (DAY_END - DAY_START) / 15 }, (_, i) => toHHMM(DAY_START + i * 15))
 export const DURATION_OPTIONS = Array.from({ length: 32 }, (_, i) => (i + 1) * 15) // 15 min to 8 h
+
+// Today and the current minute in Kyiv, so past dates and hours cannot be searched or booked.
+export function todayKyiv(now = new Date()) {
+  return now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' })
+}
+export function nowMinutesKyiv(now = new Date()) {
+  const [h, m] = now.toLocaleTimeString('en-GB', { timeZone: 'Europe/Kyiv', hour12: false }).split(':').map(Number)
+  return h * 60 + m
+}

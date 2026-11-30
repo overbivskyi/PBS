@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, forwardRef } from 'react'
 import { catalog, areaName, styleName, styleGroup } from '../lib/store.js'
-import { TIME_OPTIONS, DURATION_OPTIONS } from '../lib/time.js'
+import { TIME_OPTIONS, DURATION_OPTIONS, todayKyiv } from '../lib/time.js'
 import { isCompleteSearch } from '../lib/hooks.js'
 import { Field, Icon } from './ui.jsx'
 import { t } from '../lib/i18n.js'
@@ -12,12 +12,19 @@ const SearchForm = forwardRef(function SearchForm({ initial, onSubmit, submitTex
   const [s, setS] = useState(initial)
   const [tried, setTried] = useState(false)
   const set = (k, v) => setS((x) => ({ ...x, [k]: v }))
-  const err = (k) => (tried && (k === 'styles' ? s.styles.length === 0 : !s[k]) ? t(REQUIRED) : null)
+  const today = todayKyiv()
+  const pastDate = !!s.date && s.date < today
+  const err = (k) => {
+    if (!tried) return null
+    if (k === 'styles' ? s.styles.length === 0 : !s[k]) return t(REQUIRED)
+    if (k === 'date' && pastDate) return t('Choose today or a later date')
+    return null
+  }
 
   function submit(e) {
     e.preventDefault()
     setTried(true)
-    if (isCompleteSearch(s)) onSubmit(s)
+    if (isCompleteSearch(s) && !pastDate) onSubmit(s)
   }
 
   return (
@@ -30,7 +37,7 @@ const SearchForm = forwardRef(function SearchForm({ initial, onSubmit, submitTex
         </select>
       </Field>
       <Field label={t('Date')} icon="calendar" error={err('date')}>
-        <input ref={dateRef} type="date" value={s.date} onChange={(e) => set('date', e.target.value)} />
+        <input ref={dateRef} type="date" min={today} value={s.date} onChange={(e) => set('date', e.target.value)} />
       </Field>
       <Field label={t('Start time')} icon="clock" error={err('time')}>
         <select value={s.time} onChange={(e) => set('time', e.target.value)}>
