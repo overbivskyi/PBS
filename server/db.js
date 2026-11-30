@@ -55,6 +55,18 @@ export function openDb(path = DB_PATH) {
       data TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS events_by_day ON events (photographer_id, date);
+    -- maps: address → coordinates from Nominatim (lat/lon NULL = not found), and small settings like the travel table
+    CREATE TABLE IF NOT EXISTS geocode (
+      q TEXT PRIMARY KEY,
+      lat REAL,
+      lon REAL,
+      at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS kv (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
     CREATE TABLE IF NOT EXISTS reviews (
       id TEXT PRIMARY KEY,
       photographer_id TEXT NOT NULL,

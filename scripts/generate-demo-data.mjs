@@ -31,35 +31,20 @@ function addDays(date, n) {
   return d.toISOString().slice(0, 10)
 }
 
-// ---------- areas (one city, no geo API) ----------
-// Travel time between areas is a fixed table in minutes, by car.
-// The x/y numbers are only a rough sketch of the city used to fill the table.
+// ---------- areas (one city) ----------
+// Centre coordinates of each area, used by the maps API (spec section 7).
+// Travel times between the centres come from a routing service: npm run data:travel writes src/data/travel.json.
 const AREAS = [
-  { id: 'podil', name: 'Podil', x: 0, y: 2 },
-  { id: 'center', name: 'City Center', x: 0, y: 0 },
-  { id: 'pechersk', name: 'Pechersk', x: 2, y: -1 },
-  { id: 'obolon', name: 'Obolon', x: -1, y: 7 },
-  { id: 'holosiiv', name: 'Holosiiv', x: -1, y: -6 },
-  { id: 'solomianka', name: 'Solomianka', x: -4, y: -2 },
-  { id: 'livyi-bereh', name: 'Livyi Bereh', x: 7, y: 1 },
-  { id: 'darnytsia', name: 'Darnytsia', x: 8, y: -4 },
-  { id: 'troieshchyna', name: 'Troieshchyna', x: 8, y: 8 },
+  { id: 'podil', name: 'Podil', lat: 50.4650, lon: 30.5150 },
+  { id: 'center', name: 'City Center', lat: 50.4470, lon: 30.5220 },
+  { id: 'pechersk', name: 'Pechersk', lat: 50.4280, lon: 30.5430 },
+  { id: 'obolon', name: 'Obolon', lat: 50.5040, lon: 30.4980 },
+  { id: 'holosiiv', name: 'Holosiiv', lat: 50.3900, lon: 30.5100 },
+  { id: 'solomianka', name: 'Solomianka', lat: 50.4330, lon: 30.4550 },
+  { id: 'livyi-bereh', name: 'Livyi Bereh', lat: 50.4520, lon: 30.5970 },
+  { id: 'darnytsia', name: 'Darnytsia', lat: 50.4100, lon: 30.6350 },
+  { id: 'troieshchyna', name: 'Troieshchyna', lat: 50.5130, lon: 30.6100 },
 ]
-
-const travel = {}
-for (const a of AREAS) {
-  travel[a.id] = {}
-  for (const b of AREAS) {
-    if (a.id === b.id) {
-      travel[a.id][b.id] = 10
-      continue
-    }
-    const dist = Math.hypot(a.x - b.x, a.y - b.y)
-    const crossesRiver = (a.x > 5) !== (b.x > 5)
-    const minutes = 10 + dist * 2.6 + (crossesRiver ? 10 : 0)
-    travel[a.id][b.id] = Math.round(minutes / 5) * 5
-  }
-}
 
 // ---------- styles and style tree ----------
 const STYLES = [
@@ -239,8 +224,7 @@ for (const p of photographers) {
 
 // ---------- write ----------
 const write = (name, data) => writeFileSync(join(OUT, name), JSON.stringify(data, null, 2) + '\n')
-write('areas.json', AREAS.map(({ id, name }) => ({ id, name })))
-write('travel.json', travel)
+write('areas.json', AREAS)
 write('styles.json', STYLES)
 write('photographers.json', photographers)
 write('events.json', events)

@@ -10,6 +10,7 @@ import { openDb, loadJson, seedGenerated } from './db.js'
 import { rankSearch, daySlots, checkSlot } from '../src/lib/matching.js'
 import { setRequestLang, t } from '../src/lib/i18n.js'
 import { addDays, toMin } from '../src/lib/time.js'
+import { carTable, routeMinutes, geocode, rushFactor, backupMinutes } from './maps.js'
 import {
   HttpError, fail, clientIp, limit, isLimited, securityHeaders,
   text, int, oneOf, email, phone, password, date, hhmm, area, style, styleList, id, minutesOfDay, duration, imageSrc,
@@ -25,11 +26,65 @@ const SESSION_DAYS = 14
 const MAX_SESSIONS_PER_USER = 10
 
 const styles = loadJson('styles')
-const travel = loadJson('travel')
-const firstArea = loadJson('areas')[0].id
+const areas = loadJson('areas')
+const firstArea = areas[0].id
 const db = openDb()
 if (db.prepare('SELECT COUNT(*) AS n FROM photographers').get().n === 0) {
   console.log('Empty database, loading demo data:', seedGenerated(db))
+}
+
+// ---------- maps (spec section 6, check 6) ----------
+// Car minutes between area centres: from the routing service on start and once a day,
+// the last good table is kept in the database, src/data/travel.json is the fallback.
+const centre = Object.fromEntries(areas.map((a) => [a.id, { lat: a.lat, lon: a.lon }]))
+const saved = db.prepare("SELECT value, at FROM kv WHERE key = 'travel'").get()
+let travel = saved ? JSON.parse(saved.value) : loadJson('travel')
+let travelSource = saved ? `osrm (${saved.at})` : 'file'
+async function refreshTravel() {
+  const table = await carTable(areas)
+  if (!table) return console.warn('maps: routing service did not answer, keeping the', travelSource, 'table')
+  travel = table
+  db.prepare("INSERT INTO kv (key, value) VALUES ('travel', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = datetime('now')").run(JSON.stringify(table))
+  travelSource = `osrm (${new Date().toISOString().slice(0, 16)})`
+}
+refreshTravel()
+setInterval(refreshTravel, 24 * 60 * 60_000).unref()
+
+// Minutes for one leg by the photographer's transport and the time of day, from the area table.
+function areaLeg(from, to, departAt, photographer) {
+  const transport = photographer.rules.transport ?? 'car'
+  let m
+  if (transport === 'walking') m = from.area === to.area ? 15 : backupMinutes(centre[from.area], centre[to.area], 'walking')
+  else if (transport === 'public') m = ((travel[from.area]?.[to.area] ?? 30) - 5) * 1.6 + 10
+  else m = travel[from.area]?.[to.area] ?? 30
+  return m * rushFactor(transport, departAt)
+}
+
+const geoCache = {
+  get: (q) => {
+    const row = db.prepare('SELECT lat, lon FROM geocode WHERE q = ?').get(q)
+    return row === undefined ? undefined : row.lat == null ? null : { lat: row.lat, lon: row.lon }
+  },
+  set: (q, p) => db.prepare('INSERT OR REPLACE INTO geocode (q, lat, lon) VALUES (?, ?, ?)').run(q, p?.lat ?? null, p?.lon ?? null),
+}
+const placeOf = (e) => (e.lat != null ? { lat: e.lat, lon: e.lon } : centre[e.area])
+
+// Exact routes for a booking: from the shoot before it and to the shoot after it (exact addresses where known).
+async function bookingLeg(photographer, dayEvents, shoot) {
+  const transport = photographer.rules.transport ?? 'car'
+  const end = shoot.start + shoot.duration
+  const prev = dayEvents.filter((e) => e.start + e.duration <= shoot.start).sort((a, b) => b.start - a.start)[0]
+  const next = dayEvents.filter((e) => e.start >= end).sort((a, b) => a.start - b.start)[0]
+  const here = placeOf(shoot)
+  const exact = new Map()
+  await Promise.all([
+    prev && routeMinutes(placeOf(prev), here, transport).then((m) => exact.set(prev.id, m)),
+    next && routeMinutes(here, placeOf(next), transport).then((m) => exact.set(next.id, m)),
+  ])
+  return (from, to, departAt, p) => {
+    const m = from === shoot ? exact.get(to.id) : to === shoot ? exact.get(from.id) : undefined
+    return m === undefined ? areaLeg(from, to, departAt, p) : m * rushFactor(transport, departAt)
+  }
 }
 
 // ---------- helpers ----------
@@ -110,7 +165,7 @@ const routes = []
 const route = (method, pattern, handler, opts = {}) =>
   routes.push({ method, re: new RegExp(`^${pattern.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`), handler, ...opts })
 
-route('GET', '/api/health', () => ({ ok: true }))
+route('GET', '/api/health', () => ({ ok: true, travel: travelSource }))
 
 // accounts
 route('POST', '/api/auth/signup', ({ body, ip }) => {
@@ -257,7 +312,7 @@ route('POST', '/api/search', ({ body }) => {
     budget: int(body.budget, 'budget', { min: 0, max: 1_000_000 }),
   }
   const photographers = allPhotographers().filter((p) => p.profileDone && p.rulesDone)
-  return rankSearch({ photographers, events: allEvents(), search, styles, travel })
+  return rankSearch({ photographers, events: allEvents(), search, styles, travel, leg: areaLeg })
 })
 
 route('POST', '/api/photographers/:id/week', ({ params, body }) => {
@@ -271,10 +326,10 @@ route('POST', '/api/photographers/:id/week', ({ params, body }) => {
   return Array.from({ length: 7 }, (_, i) => {
     const day = addDays(from, i)
     const dayEvents = events.filter((e) => e.date === day)
-    const slots = daySlots({ photographer: p, events: dayEvents, duration: dur, area: where, travel, step })
+    const slots = daySlots({ photographer: p, events: dayEvents, duration: dur, area: where, travel, leg: areaLeg, step })
     if (extra && !slots.some((x) => x.time === extra)) {
       const start = toMin(extra)
-      slots.push({ start, time: extra, ...checkSlot({ photographer: p, events: dayEvents, start, duration: dur, area: where, travel }) })
+      slots.push({ start, time: extra, ...checkSlot({ photographer: p, events: dayEvents, start, duration: dur, area: where, travel, leg: areaLeg }) })
       slots.sort((a, b) => a.start - b.start)
     }
     return { date: day, slots }
@@ -284,7 +339,7 @@ route('POST', '/api/photographers/:id/week', ({ params, body }) => {
 route('POST', '/api/photographers/:id/nearest', ({ params, body }) => {
   const p = getPhotographer(params.id)
   const start = minutesOfDay(body.start, 'start')
-  return daySlots({ photographer: p, events: eventsOf(p.id, date(body.date)), duration: duration(body.duration), area: area(body.area), travel })
+  return daySlots({ photographer: p, events: eventsOf(p.id, date(body.date)), duration: duration(body.duration), area: area(body.area), travel, leg: areaLeg })
     .filter((s) => s.ok)
     .sort((a, b) => Math.abs(a.start - start) - Math.abs(b.start - start))
     .slice(0, int(body.count ?? 3, 'count', { min: 1, max: 10 }))
@@ -292,7 +347,7 @@ route('POST', '/api/photographers/:id/nearest', ({ params, body }) => {
 })
 
 // bookings
-route('POST', '/api/bookings', ({ req, body }) => {
+route('POST', '/api/bookings', async ({ req, body }) => {
   const user = requireUser(req)
   limit(`booking:${user.id}`, 20, 60 * 60_000)
   const p = getPhotographer(body.photographerId)
@@ -309,10 +364,15 @@ route('POST', '/api/bookings', ({ req, body }) => {
     clientPhone: body.clientPhone ? phone(body.clientPhone, 'clientPhone') : user.phone,
     clientEmail: body.clientEmail ? email(body.clientEmail) : user.email,
   }
+  // exact address → coordinates (maps API); the area centre if it is not found
+  const point = await geocode(input.address, geoCache, centre[input.area])
+  if (point) Object.assign(input, point)
+  const shoot = { ...input, id: 'new' }
+  const leg = await bookingLeg(p, eventsOf(p.id, input.date), shoot)
   // check the slot again and save in one transaction, so two clients cannot take the same time
   db.exec('BEGIN IMMEDIATE')
   try {
-    const check = checkSlot({ photographer: p, events: eventsOf(p.id, input.date), start: input.start, duration: input.duration, area: input.area, travel })
+    const check = checkSlot({ photographer: p, events: eventsOf(p.id, input.date), start: input.start, duration: input.duration, area: input.area, travel, leg, place: shoot })
     if (!check.ok) fail(409, 'slot_taken', 'This time is no longer free', { reason: check.reason })
     const total = Math.round((p.pricePerHour * input.duration) / 60) // price comes from the server, never from the browser
     const booking = {
@@ -415,7 +475,7 @@ const server = createServer(async (req, res) => {
       fail(404, 'not_found', 'No such endpoint')
     }
     const user = req.method === 'PUT' ? authUser(req) : null
-    send(200, r.handler({ req, body, params, ip, user }))
+    send(200, await r.handler({ req, body, params, ip, user }))
   } catch (e) {
     if (e instanceof HttpError) {
       return send(e.status, { code: e.code, message: t(e.message), ...e.extra }, e.status === 429 ? { 'Retry-After': String(e.extra.retryAfter ?? 60) } : {})

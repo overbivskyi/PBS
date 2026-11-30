@@ -54,7 +54,10 @@ export function styleCheck(wantedIds, photographerStyles, styles) {
 
 // Checks one start time. Returns { ok: true } or { ok: false, code, reason }.
 // `events` are the photographer's bookings and calendar events on that date.
-export function checkSlot({ photographer, events, start, duration, area, travel }) {
+// `travel` is the table of minutes between area centres. `leg(from, to, departAt, photographer)` is optional:
+// the server passes it to use the maps API (exact addresses, transport, rush hours); a place is an event
+// or the new shoot { area, lat, lon }. Without it, or when it returns undefined, the table is used.
+export function checkSlot({ photographer, events, start, duration, area, travel, leg, place }) {
   const r = photographer.rules
   const end = start + duration
 
@@ -64,7 +67,8 @@ export function checkSlot({ photographer, events, start, duration, area, travel 
   if (duration < r.minShoot || duration > r.maxShoot) return fail('duration', REASONS.duration(r.minShoot, r.maxShoot))
 
   // 5. area inside the travel distance (here: travel time from the home area)
-  if (travel[photographer.homeArea][area] > r.maxTravelMin) return fail('area', REASONS.area)
+  const here = place ?? { area }
+  if (homeMinutes(photographer, area, travel, leg) > r.maxTravelMin) return fail('area', REASONS.area)
 
   // 2. daily limit
   const booked = events.reduce((sum, e) => sum + e.duration, 0)
@@ -78,9 +82,9 @@ export function checkSlot({ photographer, events, start, duration, area, travel 
   const next = events.filter((e) => e.start >= end).sort((a, b) => a.start - b.start)[0]
   if (prev && prev.start + prev.duration + r.breakMin > start) return fail('break', REASONS.break)
   if (next && end + r.breakMin > next.start) return fail('break', REASONS.break)
-  if (prev && prev.start + prev.duration + r.breakMin + travelTime(travel, prev.area, area) > start)
+  if (prev && prev.start + prev.duration + r.breakMin + minutes(travel, leg, prev, here, prev.start + prev.duration, photographer) > start)
     return fail('travel', REASONS.travel)
-  if (next && end + r.breakMin + travelTime(travel, area, next.area) > next.start) return fail('travel', REASONS.travel)
+  if (next && end + r.breakMin + minutes(travel, leg, here, next, end, photographer) > next.start) return fail('travel', REASONS.travel)
 
   return { ok: true }
 }
@@ -88,16 +92,23 @@ export function checkSlot({ photographer, events, start, duration, area, travel 
 function travelTime(travel, from, to) {
   return travel[from ?? to]?.[to] ?? 0
 }
+function minutes(travel, leg, from, to, departAt, photographer) {
+  return leg?.(from, to, departAt, photographer) ?? travelTime(travel, from.area, to.area)
+}
+// Spec check 5: is the client's area inside the photographer's travel distance (from the home area, no traffic)
+function homeMinutes(photographer, area, travel, leg) {
+  return leg?.({ area: photographer.homeArea }, { area }, null, photographer) ?? travel[photographer.homeArea][area]
+}
 
 function fail(code, reason) {
   return { ok: false, code, reason }
 }
 
 // All start times of a day with their status, in `step`-minute steps.
-export function daySlots({ photographer, events, duration, area, travel, step = 15 }) {
+export function daySlots({ photographer, events, duration, area, travel, leg, step = 15 }) {
   const slots = []
   for (let start = DAY_START; start + duration <= DAY_END; start += step) {
-    slots.push({ start, time: toHHMM(start), ...checkSlot({ photographer, events, start, duration, area, travel }) })
+    slots.push({ start, time: toHHMM(start), ...checkSlot({ photographer, events, start, duration, area, travel, leg }) })
   }
   return slots
 }
@@ -125,15 +136,15 @@ function pricePoints(price, budget) {
 
 // Evaluates one photographer for a search.
 // search: { styles: [ids], area, date, start (min), duration, budget }
-export function evaluate({ photographer, events, search, styles, travel }) {
+export function evaluate({ photographer, events, search, styles, travel, leg }) {
   const dayEvents = events.filter((e) => e.date === search.date)
   const style = styleCheck(search.styles, photographer.styles, styles)
-  const routeMin = travel[photographer.homeArea][search.area]
+  const routeMin = homeMinutes(photographer, search.area, travel, leg)
   const inArea = routeMin <= photographer.rules.maxTravelMin
 
-  const slots = daySlots({ photographer, events: dayEvents, duration: search.duration, area: search.area, travel })
+  const slots = daySlots({ photographer, events: dayEvents, duration: search.duration, area: search.area, travel, leg })
   const chosen = slots.find((s) => s.start === search.start) ??
-    { start: search.start, ...checkSlot({ photographer, events: dayEvents, start: search.start, duration: search.duration, area: search.area, travel }) }
+    { start: search.start, ...checkSlot({ photographer, events: dayEvents, start: search.start, duration: search.duration, area: search.area, travel, leg }) }
   const free = slots.filter((s) => s.ok)
   const nearest = [...free].sort((a, b) => Math.abs(a.start - search.start) - Math.abs(b.start - search.start))[0]
 
@@ -176,9 +187,9 @@ export function evaluate({ photographer, events, search, styles, travel }) {
 }
 
 // Ranks all photographers for a search (spec 4.2).
-export function rankSearch({ photographers, events, search, styles, travel }) {
+export function rankSearch({ photographers, events, search, styles, travel, leg }) {
   const all = photographers
-    .map((p) => evaluate({ photographer: p, events: events.filter((e) => e.photographerId === p.id), search, styles, travel }))
+    .map((p) => evaluate({ photographer: p, events: events.filter((e) => e.photographerId === p.id), search, styles, travel, leg }))
     .filter((r) => r.styleAny)
     .sort((a, b) => b.score - a.score || b.photographer.rating - a.photographer.rating)
 

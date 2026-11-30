@@ -45,8 +45,9 @@ changes: the pages stay the same.
 `src/lib/matching.js` holds the 6 availability checks, the fit score and the reason texts from spec section 6.
 It has no UI code, so it can move to the server as is.
 
-No maps API yet: travel time between areas comes from a fixed table (`src/data/travel.json`, minutes by car).
-The photographer's "travel distance" is the longest trip from the home area in minutes.
+Maps: travel times come from the OpenStreetMap routing service (OSRM) — between area centres in the search
+(`src/data/travel.json`, refreshed by `npm run data:travel` and daily on the server), and between exact addresses
+(geocoded with Nominatim) when a booking is made. If the service does not answer, a straight-line backup estimate is used.
 
 ## Demo scenario
 

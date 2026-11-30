@@ -55,6 +55,7 @@ export function isLimited(key, max) {
 const AREAS = new Set(loadJson('areas').map((a) => a.id))
 const STYLES = new Set(loadJson('styles').map((s) => s.id))
 // control characters except tab and newline
+// eslint-disable-next-line no-control-regex -- matching control characters is the point
 const CONTROL = new RegExp('[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]')
 
 export function text(v, name, { min = 0, max, multiline = false } = {}) {

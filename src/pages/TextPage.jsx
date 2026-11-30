@@ -17,6 +17,7 @@ const TEXTS = {
       ...(usingServer
         ? [
             'Accounts and bookings you create are stored on the team’s demo server. They are used only for this course demo.',
+            'To find travel times, the meeting address of a booking is sent to the OpenStreetMap services Nominatim and OSRM. Nothing else about you is sent to them.',
             'To delete your account and bookings, write to the team.',
           ]
         : [

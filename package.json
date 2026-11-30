@@ -14,7 +14,9 @@
     "server": "node server/index.js",
     "server:seed": "node server/admin.js seed",
     "server:team": "node server/admin.js team",
-    "server:testers": "node server/admin.js testers"
+    "server:testers": "node server/admin.js testers",
+    "data:travel": "node scripts/fetch-travel.mjs",
+    "test:security": "node scripts/security-check.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",

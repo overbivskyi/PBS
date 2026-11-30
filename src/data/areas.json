@@ -1,38 +1,56 @@
 [
   {
     "id": "podil",
-    "name": "Podil"
+    "name": "Podil",
+    "lat": 50.465,
+    "lon": 30.515
   },
   {
     "id": "center",
-    "name": "City Center"
+    "name": "City Center",
+    "lat": 50.447,
+    "lon": 30.522
   },
   {
     "id": "pechersk",
-    "name": "Pechersk"
+    "name": "Pechersk",
+    "lat": 50.428,
+    "lon": 30.543
   },
   {
     "id": "obolon",
-    "name": "Obolon"
+    "name": "Obolon",
+    "lat": 50.504,
+    "lon": 30.498
   },
   {
     "id": "holosiiv",
-    "name": "Holosiiv"
+    "name": "Holosiiv",
+    "lat": 50.39,
+    "lon": 30.51
   },
   {
     "id": "solomianka",
-    "name": "Solomianka"
+    "name": "Solomianka",
+    "lat": 50.433,
+    "lon": 30.455
   },
   {
     "id": "livyi-bereh",
-    "name": "Livyi Bereh"
+    "name": "Livyi Bereh",
+    "lat": 50.452,
+    "lon": 30.597
   },
   {
     "id": "darnytsia",
-    "name": "Darnytsia"
+    "name": "Darnytsia",
+    "lat": 50.41,
+    "lon": 30.635
   },
   {
     "id": "troieshchyna",
-    "name": "Troieshchyna"
+    "name": "Troieshchyna",
+    "lat": 50.513,
+    "lon": 30.61
   }
 ]

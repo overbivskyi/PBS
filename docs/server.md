@@ -90,6 +90,18 @@ npm run server:team -- email password [First] [Last]
 npm run server:testers -- delete    # delete all testers' accounts, photographers and bookings
 ```
 
+## Maps
+
+- `server/maps.js`: OpenStreetMap routing (OSRM at routing.openstreetmap.de, car and foot) and geocoding (Nominatim).
+  No API key; requests carry a clear User-Agent, answers are cached (routes in memory, addresses in the `geocode` table).
+- Search: car minutes between area centres, refreshed on start and daily (kept in the `kv` table; `src/data/travel.json`
+  is the fallback). Public transport = car × 1.6 + 10 min; walking = straight line × 1.4 at 4.5 km/h.
+  Rush hours (07:30–10:00, 17:00–19:30) add 30% for car and public transport.
+- Booking: the exact address is geocoded (near the chosen area first), and the routes from the previous shoot and to
+  the next one are computed between exact points before the slot is saved.
+- If a service does not answer within 4 s: the backup estimate from the spec (straight-line distance / average speed).
+- `GET /api/health` shows which travel table is in use.
+
 ## Security
 
 - **Input:** every field is checked for type, length and allowed values (`server/security.js`); images may only be
